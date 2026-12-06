@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
+import tensorflow_hub as hub
 from flask import Flask, jsonify, render_template, request
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -20,7 +21,7 @@ def load_artifacts(model_name):
     model_path = MODEL_DIR / f"{model_name}.keras"
     if not model_path.exists():
         raise FileNotFoundError(f"{model_name} model is not trained yet. Run python train.py first.")
-    model = tf.keras.models.load_model(model_path, compile=False)
+    model = tf.keras.models.load_model(model_path, compile=False, custom_objects={"KerasLayer": hub.KerasLayer})
     tokenizer = None
     if model_name in ("dense_embedding", "bilstm"):
         tok_path = MODEL_DIR / "tokenizer.pkl"
