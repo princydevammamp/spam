@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="AI-powered SMS spam detection using deep learning.">
+  <title>SMS Shield | Spam Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <nav class="nav"><a class="brand" href="#"><span class="brand-icon">✦</span> SMS<span>Shield</span></a><span class="nav-note">AI-powered message protection</span></nav>
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="pulse"></span> INTELLIGENT SMS CLASSIFIER</div>
+      <h1>Know what’s real.<br><span>Block what’s not.</span></h1>
+      <p class="hero-copy">Detect suspicious messages in seconds with deep learning. Paste an SMS below and let our AI help identify spam.</p>
+    </section>
+    <section class="workspace">
+      <div class="panel">
+        <div class="panel-heading"><div><span class="step">01</span><h2>Analyze a message</h2></div><span class="secure">✧ Private analysis</span></div>
+        <label for="message">Your SMS message</label>
+        <textarea id="message" maxlength="5000" placeholder="Paste or type the message you want to check..."></textarea>
+        <div class="textarea-footer"><span id="charCount">0 / 5000</span><span>Do not include sensitive personal information</span></div>
+        <div class="controls">
+          <div class="model-select"><label for="model">DETECTION MODEL</label><select id="model"><option value="bilstm">Bidirectional LSTM</option><option value="dense_embedding">Dense Embedding</option><option value="use">Universal Sentence Encoder</option></select></div>
+          <div class="actions"><button class="btn btn-light" id="clearBtn">Clear</button><button class="btn btn-primary" id="analyzeBtn">Analyze message <span>→</span></button></div>
+        </div>
+        <p class="error" id="error" role="alert"></p>
+      </div>
+      <div class="result-panel" id="resultPanel" aria-live="polite">
+        <div class="result-placeholder"><div class="placeholder-icon">✧</div><h3>Your result will appear here</h3><p>Choose a model, enter a message and select Analyze to see the prediction.</p></div>
+      </div>
+    </section>
+    <section class="models-section">
+      <div class="section-title"><div><span class="step">02</span><h2>Three models. One goal.</h2></div><p>Compare different deep learning approaches to text classification.</p></div>
+      <div class="model-grid">
+        <article class="model-card"><div class="model-symbol">01</div><h3>Dense Embedding</h3><p>Transforms words into dense vectors and learns patterns from the sequence representation.</p><span>Embedding · Dense layers</span></article>
+        <article class="model-card featured"><div class="model-symbol">02</div><h3>Bidirectional LSTM</h3><p>Reads text in both directions to capture contextual clues and message dependencies.</p><span>BiLSTM · Context learning</span></article>
+        <article class="model-card"><div class="model-symbol">03</div><h3>Universal Sentence Encoder</h3><p>Uses pretrained sentence embeddings to understand semantic meaning beyond keywords.</p><span>Transfer learning · USE</span></article>
+      </div>
+    </section>
+    <footer><span>SMS Shield</span><span>Academic deep learning project · Predictions are model estimates</span></footer>
+  </main>
+  <script>
+    const message = document.getElementById('message');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const resultPanel = document.getElementById('resultPanel');
+    const errorBox = document.getElementById('error');
+    message.addEventListener('input', () => document.getElementById('charCount').textContent = message.value.length + ' / 5000');
+    clearBtn.addEventListener('click', () => {
+      message.value = ''; document.getElementById('charCount').textContent = '0 / 5000';
+      errorBox.textContent = ''; resultPanel.innerHTML = '<div class="result-placeholder"><div class="placeholder-icon">✧</div><h3>Your result will appear here</h3><p>Choose a model, enter a message and select Analyze to see the prediction.</p></div>';
+      message.focus();
+    });
+    analyzeBtn.addEventListener('click', async () => {
+      const text = message.value.trim();
+      errorBox.textContent = '';
+      if (!text) { errorBox.textContent = 'Please enter a message before analyzing.'; message.focus(); return; }
+      analyzeBtn.disabled = true; analyzeBtn.innerHTML = '<span class="spinner"></span> Analyzing...';
+      try {
+        const response = await fetch('/api/predict', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:text, model:document.getElementById('model').value})});
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Unable to analyze this message.');
+        const spam = data.label === 'SPAM';
+        resultPanel.innerHTML = `
+          <div class="result-content">
+            <div class="result-top"><span class="result-kicker">ANALYSIS COMPLETE</span><span class="result-check">✓</span></div>
+            <div class="verdict ${spam ? 'spam' : 'ham'}"><span class="verdict-icon">${spam ? '!' : '✓'}</span><div><small>MESSAGE CLASSIFIED AS</small><h2>${data.label}</h2></div></div>
+            <div class="confidence-row"><span>Model confidence</span><strong>${data.confidence.toFixed(2)}%</strong></div>
+            <div class="meter"><span style="width:${data.confidence}%"></span></div>
+            <div class="result-meta"><span>Spam probability</span><strong>${data.spam_probability.toFixed(2)}%</strong></div>
+            <div class="result-meta"><span>Model used</span><strong>${data.model.replaceAll('_',' ').toUpperCase()}</strong></div>
+            <p class="result-advice">${spam ? 'This message has patterns commonly associated with spam. Avoid clicking unknown links or sharing personal details.' : 'This message was classified as legitimate. Still verify unexpected requests before taking action.'}</p>
+          </div>`;
+      } catch (error) { errorBox.textContent = error.message; }
+      finally { analyzeBtn.disabled = false; analyzeBtn.innerHTML = 'Analyze message <span>→</span>'; }
+    });
+  </script>
+</body>
+</html>
